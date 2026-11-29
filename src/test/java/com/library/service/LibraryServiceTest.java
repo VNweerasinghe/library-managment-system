@@ -1,12 +1,14 @@
 package com.library.service;
 
 import com.library.data.LibraryRepository;
+import com.library.data.LibraryRepository;
 import com.library.dto.BookDto;
 import com.library.dto.LoanDto;
 import com.library.dto.MemberDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.AfterEach;
 
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -20,11 +22,17 @@ class LibraryServiceTest {
     Path temporaryDirectory;
 
     private LibraryService library;
+    private com.library.data.LibraryRepository repository;
 
     @BeforeEach
     void setUp() throws SQLException {
-        library = new LibraryService(
-                new LibraryRepository(temporaryDirectory.resolve("library.db")));
+        repository = new LibraryRepository(temporaryDirectory.resolve("library.db"));
+        library = new LibraryService(repository);
+    }
+
+    @AfterEach
+    void tearDown() {
+        repository.close();
     }
 
     @Test
@@ -91,7 +99,7 @@ class LibraryServiceTest {
         LocalDate today = LocalDate.now();
         library.issueBook("M-001", "B-001", today, today.plusDays(14));
 
-        assertThrows(SQLException.class, () ->
+        assertThrows(IllegalArgumentException.class, () ->
                 library.issueBook("M-001", "B-001", today, today.plusDays(14)));
         assertEquals(1, library.loans().size());
         assertEquals(0, library.books().get(0).availableQuantity());
@@ -109,7 +117,7 @@ class LibraryServiceTest {
         library.issueBook("M-001", "B-001", today, today.plusDays(14));
         library.issueBook("M-002", "B-001", today, today.plusDays(14));
 
-        assertThrows(SQLException.class, () -> library.saveBook(
+        assertThrows(IllegalArgumentException.class, () -> library.saveBook(
                 new BookDto("B-001", "Clean Code", "Robert Martin", "Software",
                         2008, 1, 1), true));
         assertEquals(1, library.books().get(0).availableQuantity());
@@ -128,5 +136,39 @@ class LibraryServiceTest {
         assertThrows(SQLException.class, () -> library.deleteBook("B-001"));
         assertThrows(SQLException.class, () -> library.deleteMember("M-001"));
         assertEquals(1, library.loans().size());
+    }
+
+    @Test
+    void duplicateBookAndMemberIdsAreRejected() throws SQLException {
+        library.saveBook(new BookDto("B-001", "Clean Code", "Robert Martin", "Software",
+                2008, 1, 0), false);
+        library.saveMember(new MemberDto("M-001", "Alex Reader", "alex@example.com",
+                "0771234567", "Main Street"), false);
+
+        assertThrows(SQLException.class, () -> library.saveBook(
+                new BookDto("B-001", "Duplicate", "Other", "Other",
+                        2020, 1, 0), false));
+        assertThrows(SQLException.class, () -> library.saveMember(
+                new MemberDto("M-001", "Duplicate", "duplicate@example.com",
+                        "0777654321", "Other Street"), false));
+    }
+
+    @Test
+    void invalidLoanAndReturnDatesAreRejected() throws SQLException {
+        library.saveBook(new BookDto("B-001", "Clean Code", "Robert Martin", "Software",
+                2008, 1, 0), false);
+        library.saveMember(new MemberDto("M-001", "Alex Reader", "alex@example.com",
+                "0771234567", "Main Street"), false);
+        LocalDate today = LocalDate.now();
+
+        assertThrows(IllegalArgumentException.class, () ->
+                library.issueBook("M-001", "B-001", today.plusDays(1),
+                        today.plusDays(15)));
+
+        library.issueBook("M-001", "B-001", today, today.plusDays(14));
+        LoanDto loan = library.activeLoans().get(0);
+        assertThrows(IllegalArgumentException.class, () ->
+                library.returnBook(loan.loanId(), today.minusDays(1)));
+        assertEquals(0, library.books().get(0).availableQuantity());
     }
 }
