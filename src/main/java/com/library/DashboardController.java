@@ -1,6 +1,6 @@
 package com.library;
 
-import com.library.data.LibraryRepository;
+import com.library.repository.LibraryRepository;
 import com.library.dto.BookDto;
 import com.library.dto.LoanDto;
 import com.library.dto.MemberDto;
@@ -30,7 +30,6 @@ import javafx.scene.layout.VBox;
 import javafx.geometry.Insets;
 import javafx.stage.Stage;
 
-import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -40,16 +39,16 @@ public class DashboardController {
     @FXML private javafx.scene.layout.StackPane contentArea;
 
     private LibraryService library;
+    private final LibraryRepository repository;
+
+    public DashboardController(LibraryRepository repository) {
+        this.repository = repository;
+    }
 
     @FXML
     private void initialize() {
-        try {
-            Path databasePath = Path.of(System.getProperty("user.home"), ".library-management-system", "library.db");
-            library = new LibraryService(new LibraryRepository(databasePath));
-            showDashboard();
-        } catch (SQLException exception) {
-            showError("The library database could not be opened.", exception);
-        }
+        library = new LibraryService(repository);
+        showDashboard();
     }
 
     private void setContent(Node content) {
@@ -559,6 +558,15 @@ public class DashboardController {
         Stage stage = (Stage) contentArea.getScene().getWindow();
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/login.fxml"));
+            loader.setControllerFactory(type -> {
+                try {
+                    return type.getDeclaredConstructor().newInstance();
+                } catch (ReflectiveOperationException exception) {
+                    throw new IllegalStateException(
+                            "Could not create controller: " + type.getName(),
+                            exception);
+                }
+            });
             Scene scene = new Scene(loader.load(), 1100, 700);
             scene.getStylesheets().add(getClass().getResource("/css/styles.css").toExternalForm());
             stage.setScene(scene);

@@ -1,7 +1,7 @@
 package com.library.service;
 
-import com.library.data.LibraryRepository;
-import com.library.data.LibraryRepository;
+import com.library.repository.HibernateLibraryRepository;
+import com.library.repository.LibraryRepository;
 import com.library.dto.BookDto;
 import com.library.dto.LoanDto;
 import com.library.dto.MemberDto;
@@ -22,11 +22,11 @@ class LibraryServiceTest {
     Path temporaryDirectory;
 
     private LibraryService library;
-    private com.library.data.LibraryRepository repository;
+    private LibraryRepository repository;
 
     @BeforeEach
     void setUp() throws SQLException {
-        repository = new LibraryRepository(temporaryDirectory.resolve("library.db"));
+        repository = new HibernateLibraryRepository(temporaryDirectory.resolve("library.db"));
         library = new LibraryService(repository);
     }
 

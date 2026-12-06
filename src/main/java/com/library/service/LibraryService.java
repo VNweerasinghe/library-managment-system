@@ -1,6 +1,6 @@
 package com.library.service;
 
-import com.library.data.LibraryRepository;
+import com.library.repository.LibraryRepository;
 import com.library.dto.BookDto;
 import com.library.dto.LoanDto;
 import com.library.dto.MemberDto;

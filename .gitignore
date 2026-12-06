@@ -8,3 +8,6 @@ target/
 *.db
 *.db-shm
 *.db-wal
+node_modules/
+test-results/
+playwright-report/

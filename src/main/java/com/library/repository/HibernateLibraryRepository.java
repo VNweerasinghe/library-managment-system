@@ -1,4 +1,4 @@
-package com.library.data;
+package com.library.repository;
 
 import com.library.model.Book;
 import com.library.model.Loan;
@@ -17,10 +17,10 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
-public class LibraryRepository implements AutoCloseable {
+public class HibernateLibraryRepository implements LibraryRepository {
     private final EntityManagerFactory entityManagerFactory;
 
-    public LibraryRepository(Path databasePath) throws SQLException {
+    public HibernateLibraryRepository(Path databasePath) throws SQLException {
         try {
             Path absolutePath = databasePath.toAbsolutePath();
             Files.createDirectories(absolutePath.getParent());
